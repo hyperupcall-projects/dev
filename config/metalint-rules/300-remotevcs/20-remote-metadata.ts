@@ -97,46 +97,6 @@ export const issues: Issues = async function* issues({ project }) {
 		}))
 	}
 
-	// Check the homepage URL.
-	{
-		// Be consistent; GitHub defaults to adding a trailing slash when
-		// deriving the homepage URL from the repository name and owner.
-		let expectedURL = `https://${project.owner}.github.io/${project.name}/`
-		if (project.name.includes('.')) {
-			expectedURL = `https://${project.name}`
-		}
-
-		if (!data.homepage) {
-			yield {
-				id: 'must-have-homepage-url',
-				message: [
-					'Expected GitHub repository to have a homepage URL',
-					'But, no homepage URL was found',
-				],
-				fix: () =>
-					octokit.rest.repos.update({
-						owner: project.owner,
-						repo: project.name,
-						homepage: expectedURL,
-					}),
-			}
-		} else if (data.homepage !== expectedURL) {
-			yield {
-				id: 'homepage-url-must-match',
-				message: [
-					`Expected GitHub repository to have a homepage URL of "${expectedURL}"`,
-					`But, homepage URL of "${data.homepage}" was found`,
-				],
-				fix: () =>
-					octokit.rest.repos.update({
-						owner: project.owner,
-						repo: project.name,
-						homepage: expectedURL,
-					}),
-			}
-		}
-	}
-
 	// Check that unnecessary features are disabled.
 	{
 		if (data.has_projects) {

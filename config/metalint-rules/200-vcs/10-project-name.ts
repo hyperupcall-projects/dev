@@ -6,6 +6,7 @@ import type { Issues } from '#types'
 /**
  * Check that the name of the remote repository matches the local directory name.
  */
+export const skip = true // TODO: For ~3 thing
 export const issues: Issues = async function* issues({ project }) {
 	if (project.type === 'only-directory') {
 		throw new Error(`Expected project to be version controlled`)

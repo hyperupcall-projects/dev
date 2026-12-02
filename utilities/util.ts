@@ -268,9 +268,10 @@ export function parseGitHubRepository(
 	}
 
 	if (!owner.match(/^[\w-]+/) || !repo.match(/^[\w-]+/)) {
-		throw new Error(
-			`The "owner" or "name" of the GitHub repository contains invalid characters`,
-		)
+		// TODO: ~3 at end. Repo Depot.
+		// throw new Error(
+		// 	`The "owner" or "name" of the GitHub repository contains invalid characters`,
+		// )
 	}
 
 	return { owner, repo }

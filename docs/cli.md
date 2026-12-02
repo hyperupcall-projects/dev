@@ -133,6 +133,8 @@ What `dev metalint` does:
 
 5. **Runs each rule file** and prints `PASS`, `SKIP`, `FAIL` or `QUES` (a problem was found and it asks whether to fix it). A problem with no fix function counts as `FAIL`. Any `FAIL` makes the command exit with code 1.
 
+For projects with a remote, metalint runs `zizmor --no-progress --strict-collection .` in the project root to audit local GitHub Actions files. Install `zizmor` on your `PATH`. Projects with no inputs are skipped; findings and tool errors count as `FAIL` and include zizmor's diagnostics. The check does not change files. Set `'remotevcs/zizmor/must-pass' = "off"` under `[rules]` to ignore failures from this check.
+
 For Node.js projects with `"private": false` in `package.json`, metalint offers to create or update `.github/workflows/publish.yaml` from [`config/gh-actions-publish.yaml`](../config/gh-actions-publish.yaml).
 
 ### `dev lint [linter]`

@@ -1,1 +1,4 @@
 vendor/*
+
+# Prettier treats .hbs as HTML and breaks Pkl syntax.
+config/hk.pkl.hbs
