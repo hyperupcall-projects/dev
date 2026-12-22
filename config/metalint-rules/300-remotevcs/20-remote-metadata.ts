@@ -225,4 +225,27 @@ export const issues: Issues = async function* issues({ project }) {
 			],
 		}
 	}
+
+	// GitHub's REST and GraphQL APIs do not expose a way to modify the "Reported content"
+	// setting or distinguish "Prior contributors and collaborators" from "All users".
+	// The closest available check is `content_reports_enabled` on the community profile
+	// endpoint (only available for public, non-fork, organization-owned repositories).
+	if (!data.private && !data.fork && data.owner.type === 'Organization') {
+		const { data: communityProfile } =
+			await octokit.rest.repos.getCommunityProfileMetrics({
+				owner: project.owner,
+				repo: project.name,
+			})
+
+		if (communityProfile.content_reports_enabled === false) {
+			yield {
+				id: 'enable-reported-content',
+				message: [
+					'Expected GitHub repository to have "Reported content" set to "Prior contributors and collaborators"',
+					'But, content reporting is disabled',
+					`Enable it under Settings -> Moderation options -> Reported content at https://github.com/${project.owner}/${project.name}/reported_content`,
+				],
+			}
+		}
+	}
 }

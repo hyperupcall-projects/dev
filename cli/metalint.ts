@@ -38,14 +38,16 @@ export async function run(options: CommandFixOptions) {
 
 	await fixEditorSettings()
 
-	const ruleFiles: string[] = []
+	const ruleFiles = new Map<string, string>()
 	const collect = async (pattern: string) => {
 		const matches = await globby(pattern, {
 			cwd: path.join(pkgRoot(), 'config/metalint-rules'),
 		})
 
 		for (const match of matches) {
-			ruleFiles.push(match)
+			const ruleName = path.parse(match).name.replace(/^\d+-/, '')
+			ruleFiles.delete(ruleName)
+			ruleFiles.set(ruleName, match)
 		}
 	}
 
@@ -78,28 +80,9 @@ export async function run(options: CommandFixOptions) {
 	// Collect rule files that match the name.
 	{
 		if (project.type === 'with-remotevcs') {
+			await collect(`500-name/_/${project.name}/*`)
 			await collect(`500-name/${project.owner}/_/*`)
 			await collect(`500-name/${project.owner}/${project.name}/*`)
-		}
-	}
-
-	// Remove rule files that are superceded by another rule file.
-	for (let i = ruleFiles.length - 1; i >= 0; i -= 1) {
-		const highPriorityFilename = ruleFiles[i].match(/.*\/[0-9]*(.*?)\./)?.[1]
-		if (!highPriorityFilename) {
-			throw new TypeError(`Expected variable "highPriorityFilename" to not be falsy`)
-		}
-
-		for (let j = 0; j < i; j += 1) {
-			const lowPriorityFilename = ruleFiles[j].match(/.*\/[0-9]*(.*?)\./)?.[1]
-			if (!lowPriorityFilename) {
-				throw new TypeError(`Expected variable "lowPriorityFilename" to not be falsy`)
-			}
-
-			if (highPriorityFilename == lowPriorityFilename) {
-				ruleFiles.splice(j, 1)
-				break
-			}
 		}
 	}
 
@@ -126,7 +109,7 @@ export async function run(options: CommandFixOptions) {
 		process.stdout.write(str)
 	}
 
-	for (const fixFile of ruleFiles) {
+	for (const fixFile of ruleFiles.values()) {
 		await fixFromFile(
 			path.join(pkgRoot(), 'config/metalint-rules', fixFile),
 			project,

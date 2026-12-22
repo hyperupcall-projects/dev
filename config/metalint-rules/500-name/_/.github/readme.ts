@@ -6,8 +6,14 @@ import { visit } from 'unist-util-visit'
 import { octokit } from '#utilities/util.ts'
 import type { Issues } from '#types'
 
+const communityHealthDocsUrl =
+	'https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file'
+const introText = `This repository contains GitHub's [community health](${communityHealthDocsUrl}) files. Below is a list of all repositories within this organization.`
+
 /**
- * Check that README.md links to every repository owned by this account.
+ * Check that README.md includes a community health introduction and links to every repository owned by this account.
+ *
+ * See more: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file
  **/
 export const issues: Issues = async function* issues({ project }) {
 	if (project.type !== 'with-remotevcs') {
@@ -29,7 +35,10 @@ export const issues: Issues = async function* issues({ project }) {
 				const links = repositories.map(
 					(repository) => `- [${repository.name}](${repository.url})`,
 				)
-				await fs.writeFile(readmeFile, `${links.join('\n')}\n`)
+				await fs.writeFile(
+					readmeFile,
+					`# ${project.name}\n\n${introText}\n\n## Other\n\n${links.join('\n')}\n`,
+				)
 			},
 		}
 		return
@@ -53,6 +62,43 @@ export const issues: Issues = async function* issues({ project }) {
 		}
 	})
 
+	if (!links.has(communityHealthDocsUrl)) {
+		yield {
+			id: 'must-have-intro',
+			message: [
+				'Expected README.md to include an introduction linking to GitHub community health docs',
+				`But, no link to "${communityHealthDocsUrl}" was found`,
+			],
+			fix: async () => {
+				const currentContent = await fs.readFile(readmeFile, 'utf-8')
+				const currentTree = remark().parse(currentContent)
+				const title = currentTree.children.find(
+					(node) => node.type === 'heading' && node.depth === 1,
+				)
+
+				if (title?.position?.end.offset !== undefined) {
+					const before = currentContent.slice(0, title.position.end.offset).trimEnd()
+					const after = currentContent.slice(title.position.end.offset).trimStart()
+					await fs.writeFile(
+						readmeFile,
+						after === ''
+							? `${before}\n\n${introText}\n`
+							: `${before}\n\n${introText}\n\n${after}`,
+					)
+					return
+				}
+
+				const body = currentContent.trimStart()
+				await fs.writeFile(
+					readmeFile,
+					body === ''
+						? `# ${project.name}\n\n${introText}\n`
+						: `# ${project.name}\n\n${introText}\n\n${body}`,
+				)
+			},
+		}
+	}
+
 	const repositories = await getRepositories(owner)
 	const missing = repositories.filter((repository) => !links.has(repository.url))
 	if (missing.length > 0) {
@@ -64,16 +110,54 @@ export const issues: Issues = async function* issues({ project }) {
 			],
 			fix: async () => {
 				const currentContent = await fs.readFile(readmeFile, 'utf-8')
-				const links = missing.map(
-					(repository) => `- [${repository.name}](${repository.url})`,
-				)
-				await fs.appendFile(
+				const links = missing
+					.map((repository) => `- [${repository.name}](${repository.url})`)
+					.join('\n')
+
+				const currentTree = remark().parse(currentContent)
+				let otherStart: number | undefined
+				let otherEnd = currentContent.length
+				for (const node of currentTree.children) {
+					if (node.position === undefined) continue
+					if (otherStart === undefined) {
+						if (
+							node.type === 'heading' &&
+							node.depth === 2 &&
+							toText(node).trim().toLowerCase() === 'other'
+						) {
+							otherStart = node.position.end.offset
+						}
+					} else if (node.type === 'heading' && node.depth <= 2) {
+						otherEnd = node.position.start.offset ?? otherEnd
+						break
+					}
+				}
+
+				if (otherStart === undefined) {
+					await fs.writeFile(
+						readmeFile,
+						`${currentContent.trimEnd()}\n\n## Other\n\n${links}\n`,
+					)
+					return
+				}
+
+				const before = currentContent.slice(0, otherEnd).trimEnd()
+				const after = currentContent.slice(otherEnd)
+				await fs.writeFile(
 					readmeFile,
-					`${currentContent.endsWith('\n') ? '' : '\n'}\n${links.join('\n')}\n`,
+					`${before}\n${links}\n${after === '' ? '' : `\n${after}`}`,
 				)
 			},
 		}
 	}
+}
+
+function toText(node: Parameters<typeof visit>[0]): string {
+	let text = ''
+	visit(node, ['text', 'inlineCode'], (child) => {
+		if ('value' in child) text += child.value
+	})
+	return text
 }
 
 type Repository = { name: string; url: string }

@@ -127,9 +127,9 @@ What `dev metalint` does:
    - `300-remotevcs/*`: if the project has a remote.
    - `400-ecosystem/_/*`: always.
    - `400-ecosystem/<ecosystem>/*`: for each detected ecosystem.
-   - `500-name/<owner>/_/*` and `500-name/<owner>/<name>/*`: if the project has a remote.
+   - `500-name/_/<name>/*`, `500-name/<owner>/_/*`, and `500-name/<owner>/<name>/*`: if the project has a remote, in that order.
 
-   If two rule files have the same base name (ignoring the numeric prefix), only the one collected later is kept. More specific rules therefore replace general ones.
+   For each rule filename, ignoring the leading numeric prefix, only the last collected rule runs.
 
 5. **Runs each rule file** and prints `PASS`, `SKIP`, `FAIL` or `QUES` (a problem was found and it asks whether to fix it). A problem with no fix function counts as `FAIL`. Any `FAIL` makes the command exit with code 1.
 
@@ -214,13 +214,13 @@ The files are detected once, before any formatter runs, and their absolute paths
 
 Formatter assignments and tool definitions can be overridden in `dev.toml` (see [`[format]`](#format) and [tool definitions](#formattersname-and-lintersname)). A tool receives the matching files from all its filetypes in one invocation, with duplicate paths removed.
 
-### `dev version [--force] [--no-verify]`
+### `dev version [--bump <patch|major|minor>] [--force] [--no-verify]`
 
 Bumps the project's version, then creates a release commit and tag.
 
 1. Stops if the git working tree has uncommitted changes. Pass `--force` to continue anyway.
-2. Reads the newest `v*` tag. If there are none, it asks for a starting version (default `0.1.0`).
-3. Lists every file with a version to update, and asks for the new version. Press `Alt+h`/`Alt+l` or the left and right arrow keys to switch between patch, minor, major, and a custom semver. Press `Esc` or `q` to quit. The list shows each file's current and final version as you switch or type. If a version tag exists, it warns below the file list when manifest versions differ from that tag and highlights those versions in yellow. A custom version must be higher than the current one.
+2. Uses the newest `v*` tag as the current version, or `0.0.0` if there are no version tags.
+3. With `--bump` or `-b`, applies the selected bump without prompting. Otherwise, it lists every file with a version to update and asks for the new version. Press `Alt+h`/`Alt+l` or the left and right arrow keys to switch between patch, minor, major, and a custom semver. Press `Esc` or `q` to quit. The list shows each file's current and final version as you switch or type. If a version tag exists, it warns below the file list when manifest versions differ from that tag and highlights those versions in yellow. A custom version must be higher than the current one.
 4. Writes the new version into the version files of every ecosystem detected at the root (see the table below).
 5. Does the same for every directory listed in `updateVersionDirectories` in `dev.toml`.
 6. Runs `git add` on the changed files, commits with message `vX.Y.Z` (an empty commit if nothing changed), and creates an annotated tag `vX.Y.Z`. Pass `--no-verify` to forward it to `git commit` and skip its pre-commit and commit-msg hooks.

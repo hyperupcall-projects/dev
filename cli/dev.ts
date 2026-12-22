@@ -262,6 +262,13 @@ toggle-tools
 		(y) =>
 			y
 				.parserConfiguration({ 'boolean-negation': false })
+				.option('bump', {
+					alias: 'b',
+					type: 'string',
+					choices: ['patch', 'major', 'minor'] as const,
+					requiresArg: true,
+					description: 'Apply a version bump without prompting',
+				})
 				.option('force', {
 					type: 'boolean',
 					description: 'Continue even if the working tree has changes',
@@ -273,6 +280,7 @@ toggle-tools
 		async (argv) => {
 			await runVersion({
 				config,
+				bump: argv.bump,
 				force: argv.force as boolean | undefined,
 				noVerify: argv.noVerify as boolean | undefined,
 			})

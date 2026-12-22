@@ -1,4 +1,5 @@
 vendor/*
 
-# Prettier treats .hbs as HTML and breaks Pkl syntax.
+# Prettier treats .hbs as HTML and breaks non-HTML syntax.
 config/hk.pkl.hbs
+config/gh-security.md.hbs

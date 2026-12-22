@@ -12,6 +12,7 @@ import type { Config } from '#types'
 
 export async function run(options: {
 	config: Config
+	bump?: 'patch' | 'major' | 'minor'
 	force?: boolean
 	noVerify?: boolean
 }) {
@@ -38,23 +39,13 @@ export async function run(options: {
 		}
 
 		const rootDirs = ['.', ...(options.config.updateVersionDirectories ?? [])]
-
-		const filesToUpdate: VersionUpdate[] = []
-		for (const dir of rootDirs) {
-			const rootDir = path.resolve(process.cwd(), dir)
-			for (const ecosystemId of await detectEcosystem({ rootDir })) {
-				for (const { relativePath, oldVersion } of await ecosystems[
-					ecosystemId
-				].updateVersion(rootDir, '', { dryRun: true })) {
-					filesToUpdate.push({
-						relativePath: path.join(dir, relativePath),
-						oldVersion,
-					})
-				}
-			}
+		const newVersion =
+			options.bump === undefined
+				? await askForNewVersion(currentVersion, rootDirs, latestTag)
+				: semver.inc(currentVersion, options.bump)
+		if (newVersion === null) {
+			throw new Error(`Cannot apply a ${options.bump} bump to version ${currentVersion}`)
 		}
-
-		let newVersion = await askForNewVersion(currentVersion, filesToUpdate, latestTag)
 
 		const modifiedFiles: string[] = []
 		for (const dir of rootDirs) {
@@ -74,7 +65,7 @@ export async function run(options: {
 			await execa('git', ['add', ...modifiedFiles])
 		}
 
-		newVersion = `v${newVersion}`
+		const newTag = `v${newVersion}`
 		await execa(
 			'git',
 			[
@@ -82,15 +73,15 @@ export async function run(options: {
 				'--allow-empty',
 				...(options.noVerify ? ['--no-verify'] : []),
 				'-m',
-				newVersion,
+				newTag,
 			],
 			{ stdio: 'inherit' },
 		)
-		console.log(`✓ Created commit with message: ${newVersion}`)
-		await execa('git', ['tag', '-a', newVersion, '-m', newVersion], {
+		console.log(`✓ Created commit: ${newTag}`)
+		await execa('git', ['tag', '-a', newTag, '-m', newTag], {
 			stdio: 'inherit',
 		})
-		console.log(`✓ Created annotated tag: ${newVersion}`)
+		console.log(`✓ Created annotated tag: ${newTag}`)
 	} catch (err) {
 		if (err.exitCode === 128) {
 			console.error('Not a git repository or no git tags found')
@@ -103,11 +94,23 @@ export async function run(options: {
 
 async function askForNewVersion(
 	currentVersion: string,
-	updates: VersionUpdate[],
+	rootDirs: string[],
 	latestTag?: string,
 ): Promise<string> {
 	if (!process.stdin.isTTY) {
 		throw new Error('Choosing a version requires an interactive terminal')
+	}
+
+	const updates: VersionUpdate[] = []
+	for (const dir of rootDirs) {
+		const rootDir = path.resolve(process.cwd(), dir)
+		for (const ecosystemId of await detectEcosystem({ rootDir })) {
+			for (const { relativePath, oldVersion } of await ecosystems[
+				ecosystemId
+			].updateVersion(rootDir, '', { dryRun: true })) {
+				updates.push({ relativePath: path.join(dir, relativePath), oldVersion })
+			}
+		}
 	}
 
 	const files = [

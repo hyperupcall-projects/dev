@@ -2,7 +2,7 @@
 import * as fs from 'node:fs/promises'
 import type { Issues } from '#types'
 
-import { findCodeOfConductFiles } from '#metalint-utils'
+import { findCodeOfConductFiles } from '#utilities/metalint-utils.ts'
 
 /**
  * Check if the code of Conduct file (if it exists) conforms to my rules.
