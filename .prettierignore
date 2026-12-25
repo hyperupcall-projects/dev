@@ -3,3 +3,6 @@ vendor/*
 # Prettier treats .hbs as HTML and breaks non-HTML syntax.
 config/hk.pkl.hbs
 config/gh-security.md.hbs
+
+# Prettier wraps Go template actions and breaks Hugo template syntax.
+modules/catalog/layouts/
