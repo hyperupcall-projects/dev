@@ -12,7 +12,7 @@ import toml from 'smol-toml'
 
 import type { Config, FormatConfig, ToolConfig } from '#types'
 import { detectFiletypes } from '#utilities/filetype.ts'
-import { loadConfig, loadConfigFile, pkgRoot } from '#utilities/util.ts'
+import { loadConfig, loadConfigFile, pkgRoot, withPromptInput } from '#utilities/util.ts'
 
 export function resolveFormatConfig(
 	format: FormatConfig | undefined,
@@ -128,7 +128,7 @@ export async function runFormatOrLint(
 			toolIds = available
 		} else {
 			const all = Symbol('all')
-			const selection = await clack.multiselect<string | typeof all>({
+			const selection = await withPromptInput(clack.multiselect<string | typeof all>, {
 				message: 'Which would you like to run?',
 				options: [
 					{ value: all, label: 'All applicable' },

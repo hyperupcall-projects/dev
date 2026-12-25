@@ -10,6 +10,7 @@ import {
 	getGitRemoteName,
 	parseGitHubRepository,
 	pkgRoot,
+	withPromptInput,
 } from '#utilities/util.ts'
 import toml from 'smol-toml'
 import { execa } from 'execa'
@@ -181,11 +182,12 @@ async function fixFromFile(
 				break
 			}
 
-			let action: 'fix' | 'ignore-once' | 'ignore' | symbol
+			type Action = 'fix' | 'ignore-once' | 'ignore'
+			let action: Action | symbol
 			if (options.yes) {
 				action = 'fix'
 			} else {
-				action = await clack.select({
+				action = await withPromptInput(clack.select<Action>, {
 					message: 'What would you like to do?',
 					initialValue: 'fix',
 					options: [

@@ -3,7 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { loadEnvFile } from 'node:process'
-import * as readline from 'node:readline/promises'
+import * as readline from 'node:readline'
 import type { Dirent } from 'node:fs'
 import { promisify, styleText } from 'node:util'
 import { Octokit } from 'octokit'
@@ -285,17 +285,45 @@ export function pkgRoot(packageName?: string) {
 	return path.dirname(fileURLToPath(import.meta.resolve(packageName)))
 }
 
-/** Ask the user a question on the terminal and return their answer. */
-export async function prompt(message: string): Promise<string> {
-	const rl = readline.createInterface({
-		input: process.stdin,
-		output: process.stdout,
-	})
+/** Abort a prompt when stdin ends so the command can report the missing input. */
+export async function withPromptInput<Options, Result>(
+	run: (options: Options & { signal: AbortSignal }) => Promise<Result>,
+	options: NoInfer<Options>,
+): Promise<Result> {
+	const input = process.stdin
+	const error = new Error('Input ended before the prompt was answered.')
+	if (input.readableEnded || input.destroyed) throw error
+
+	const controller = new AbortController()
+	const onEnd = () => controller.abort(error)
+	input.once('end', onEnd)
+	input.once('close', onEnd)
 	try {
-		return await rl.question(message)
+		return await run({ ...options, signal: controller.signal }).then((answer) => {
+			controller.signal.throwIfAborted()
+			return answer
+		})
 	} finally {
-		rl.close()
+		input.off('end', onEnd)
+		input.off('close', onEnd)
 	}
+}
+
+/** Ask the user a question on the terminal and return their answer. */
+export function prompt(message: string): Promise<string> {
+	return new Promise((resolve, reject) => {
+		const rl = readline.createInterface({
+			input: process.stdin,
+			output: process.stdout,
+		})
+		rl.once('close', () =>
+			reject(new Error('Input ended before the prompt was answered.')),
+		)
+		rl.question(message, (answer) => {
+			resolve(answer)
+			rl.close()
+		})
+	})
 }
 
 async function getServiceListDir(): Promise<string> {

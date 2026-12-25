@@ -4,7 +4,7 @@ import process from 'node:process'
 
 import Handlebars from 'handlebars'
 import type { Config } from '#types'
-import { fileExists, ignoreDirectories } from '#utilities/util.ts'
+import { fileExists, ignoreDirectories, withPromptInput } from '#utilities/util.ts'
 import * as clack from '@clack/prompts'
 
 import { existsSync } from 'node:fs'
@@ -24,7 +24,7 @@ export async function run(options: {
 	options?: string
 }) {
 	if (!options.dir) {
-		const inputValue = await clack.text({
+		const inputValue = await withPromptInput(clack.text, {
 			message: 'Choose a directory',
 		})
 
@@ -36,7 +36,7 @@ export async function run(options: {
 	}
 
 	if (!existsSync(options.dir)) {
-		const shouldCreate = await clack.confirm({
+		const shouldCreate = await withPromptInput(clack.confirm, {
 			message: 'Would you like to create the directory?',
 		})
 
@@ -50,7 +50,7 @@ export async function run(options: {
 	}
 
 	if (!options.ecosystem) {
-		const ecosystemChoice = await clack.select({
+		const ecosystemChoice = await withPromptInput(clack.select<EcosystemId>, {
 			message: 'Choose an ecosystem',
 			options: (Object.entries(ecosystems) as [EcosystemId, EcosystemDefinition][])
 				.filter(([, definition]) => definition.templates)
@@ -77,7 +77,7 @@ export async function run(options: {
 			throw new Error(`Ecosystem "${options.ecosystem}" not supported`)
 		}
 
-		const value = await clack.select({
+		const value = await withPromptInput(clack.select<string>, {
 			message: `Choose a template`,
 			options: Object.entries(parameters).map(([id, { name }]) => ({
 				label: name,
@@ -93,7 +93,7 @@ export async function run(options: {
 	}
 
 	if (!options.projectName) {
-		const value = await clack.text({
+		const value = await withPromptInput(clack.text, {
 			message: 'What is the project name?',
 		})
 

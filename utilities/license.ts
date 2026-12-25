@@ -1,11 +1,12 @@
 import * as fs from 'node:fs/promises'
 import process from 'node:process'
 import { styleText } from 'node:util'
-import { SelectPrompt, wrapTextWithPrefix } from '@clack/core'
+import { type SelectOptions, SelectPrompt, wrapTextWithPrefix } from '@clack/core'
 import * as clack from '@clack/prompts'
 import { Table } from 'console-table-printer'
 import ansiEscapes from 'ansi-escapes'
 import spdxLicenseList from 'spdx-license-list/full.js'
+import { withPromptInput } from '#utilities/util.ts'
 
 type LicenseOption<Value extends string = string> = clack.Option<Value> & {
 	value: Value
@@ -163,6 +164,8 @@ const licenseOptions = {
 	],
 } as const
 
+type SoftwareCategory = keyof typeof licenseOptions.software
+
 function linkLicenseName(name: string, licenseId: string) {
 	if (!name || !Object.hasOwn(spdxLicenseList, licenseId)) return name
 	return styleText(
@@ -174,14 +177,20 @@ function linkLicenseName(name: string, licenseId: string) {
 	)
 }
 
-async function selectLicenseTable<Value extends string>({
+async function selectLicense<Value extends string>(
+	options: SelectOptions<LicenseOption<Value>>,
+): Promise<Value | typeof clack.CANCEL_SYMBOL> {
+	return (await new SelectPrompt(options).prompt()) ?? clack.CANCEL_SYMBOL
+}
+
+function selectLicenseTable<Value extends string>({
 	message,
 	options,
 }: {
 	message: string
 	options: readonly LicenseOption<Value>[]
 }): Promise<Value | typeof clack.CANCEL_SYMBOL> {
-	const result = await new SelectPrompt({
+	return withPromptInput(selectLicense<Value>, {
 		options: [...options],
 		render() {
 			const selected = this.options[this.cursor]
@@ -286,12 +295,11 @@ async function selectLicenseTable<Value extends string>({
 				'',
 			].join('\n')
 		},
-	}).prompt()
-	return result ?? clack.CANCEL_SYMBOL
+	})
 }
 
 export async function writeLicense() {
-	const licenseType = await clack.select<keyof typeof licenseOptions>({
+	const licenseType = await withPromptInput(clack.select<keyof typeof licenseOptions>, {
 		message: 'Choose a license type:',
 		options: (
 			[
@@ -312,7 +320,7 @@ export async function writeLicense() {
 
 	let options: readonly LicenseOption[]
 	if (licenseType === 'software') {
-		const category = await clack.select<keyof typeof licenseOptions.software>({
+		const category = await withPromptInput(clack.select<SoftwareCategory>, {
 			message: 'Choose a software license category:',
 			options: (
 				[
@@ -350,7 +358,7 @@ export async function writeLicense() {
 	}
 
 	const existingFiles = new Set(await fs.readdir('.'))
-	const selectedFilename = await clack.select({
+	const selectedFilename = await withPromptInput(clack.select<string>, {
 		message: 'Choose a license filename:',
 		options: [
 			'LICENSE',
