@@ -111,8 +111,11 @@
 </html>
 
 {{ define "brand" }}
-<div class="book-brand">
+<div class="book-brand flex align-center">
   <a class="flex align-center" href="/"><span>Catalog</span></a>
+  <a class="book-brand__settings flex align-center" href="/settings/" title="Settings" aria-label="Settings">
+    <svg class="book-icon" aria-hidden="true"><use href="/iconset.svg#settings"></use></svg>
+  </a>
 </div>
 {{ end }}
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Add to catalog</title>
+		<link rel="stylesheet" href="style.css" />
+		<script type="module" src="popup.js"></script>
+	</head>
+	<body class="popup">
+		<form id="form">
+			<label for="title">Title</label>
+			<input id="title" />
+			<label for="url">URL</label>
+			<input id="url" type="url" required spellcheck="false" />
+			<label for="description">Description</label>
+			<textarea id="description" rows="4"></textarea>
+			<button id="add" class="primary" disabled>Add</button>
+		</form>
+		<p id="status" role="status"></p>
+		<button id="settings" type="button" class="link">Settings</button>
+	</body>
+</html>

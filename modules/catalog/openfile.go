@@ -147,7 +147,12 @@ func startDetached(binary string, args []string) error {
 // localOnly rejects requests made by other websites, including those that use
 // DNS rebinding to appear to be same-origin.
 func localOnly(next http.Handler) http.Handler {
-	sameOrigin := http.NewCrossOriginProtection().Handler(next)
+	return loopbackHost(http.NewCrossOriginProtection().Handler(next))
+}
+
+// loopbackHost rejects requests that were not addressed to this machine, which
+// is what DNS rebinding looks like.
+func loopbackHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		host := r.Host
 		if h, _, err := net.SplitHostPort(host); err == nil {
@@ -155,10 +160,10 @@ func localOnly(next http.Handler) http.Handler {
 		}
 		ip := net.ParseIP(strings.Trim(host, "[]"))
 		if host != "localhost" && !strings.HasSuffix(host, ".localhost") && (ip == nil || !ip.IsLoopback()) {
-			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Files can only be opened from localhost"})
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Only available from localhost"})
 			return
 		}
-		sameOrigin.ServeHTTP(w, r)
+		next.ServeHTTP(w, r)
 	})
 }
 

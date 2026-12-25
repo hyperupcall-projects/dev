@@ -36,7 +36,10 @@ func testServer(t *testing.T) (dir string, server *Server, handler http.Handler)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if server, err = newServer(embedded, false, "http://localhost:6006", site); err != nil {
+	if server, err = newServer(embedded, false, "http://localhost:6006", site, &SettingsStore{
+		file:            filepath.Join(t.TempDir(), "catalog", "settings.json"),
+		defaultTodoFile: filepath.Join(dir, "TODO.md"),
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if handler, err = server.handler(); err != nil {

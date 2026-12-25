@@ -1,0 +1,99 @@
+:root {
+	color-scheme: light dark;
+	font:
+		14px/1.4 system-ui,
+		sans-serif;
+}
+
+body {
+	margin: 0;
+	padding: 12px;
+}
+
+.popup {
+	width: 340px;
+}
+
+.options {
+	max-width: 480px;
+	margin: 0 auto;
+	padding: 24px;
+}
+
+h1 {
+	font-size: 20px;
+}
+
+label {
+	display: block;
+	margin-bottom: 2px;
+	font-weight: 600;
+}
+
+input,
+textarea {
+	box-sizing: border-box;
+	width: 100%;
+	margin-bottom: 10px;
+	padding: 6px 8px;
+	font: inherit;
+}
+
+textarea {
+	resize: vertical;
+}
+
+.primary {
+	width: 100%;
+	padding: 12px;
+	border: 0;
+	border-radius: 4px;
+	background: #0055bb;
+	color: white;
+	font: inherit;
+	font-size: 17px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.primary:hover {
+	background: #004499;
+}
+
+.primary:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.primary:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.link {
+	margin-top: 10px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: LinkText;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+#status {
+	margin: 10px 0 0;
+	overflow-wrap: anywhere;
+}
+
+#status:empty {
+	display: none;
+}
+
+.success {
+	color: light-dark(#146c2e, #7bd88f);
+}
+
+.error {
+	color: light-dark(#b3261e, #ffb4ab);
+}

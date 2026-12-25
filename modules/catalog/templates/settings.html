@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+{{ template "head" }}
+<title>Settings • Catalog</title>
+</head>
+<body>
+  <main class="settings markdown">
+    <p><a href="/">← Catalog</a></p>
+    <h1>Settings</h1>
+    <p id="saved" class="settings__saved" role="status" hidden>Saved.</p>
+
+    <h2>Browser extension</h2>
+    <p>The extension adds the website you are looking at to a Markdown file.</p>
+
+    <form method="post" action="/settings/">
+      <label for="todo-file">File to add websites to</label>
+      <div class="settings__row">
+        <input id="todo-file" name="todoFile" value="{{ .Settings.TodoFile }}" placeholder="{{ .DefaultTodoFile }}" spellcheck="false"{{ if .Error }} aria-invalid="true" aria-describedby="todo-file-error"{{ end }}>
+        <button>Save</button>
+      </div>
+      {{ with .Error }}<p id="todo-file-error" class="settings__error" role="alert">{{ . }}</p>{{ end }}
+      <p class="settings__hint">It must already exist. Leave empty for {{ .DefaultTodoFile }}.</p>
+    </form>
+
+    <h3>Connect the extension</h3>
+    <ol>
+      <li>
+        Install it from <code>~/.dev/modules/catalog/webextension</code>.
+        <ul>
+          <li><strong>Chrome, Brave:</strong> open <code>chrome://extensions</code>, turn on Developer mode, and choose “Load unpacked”.</li>
+          <li><strong>Firefox:</strong> open <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on”, and pick <code>manifest.json</code>. Firefox removes it when it restarts.</li>
+        </ul>
+      </li>
+      <li>Click its icon, then “Settings”, and enter these values:</li>
+    </ol>
+
+    <label for="server-url">Server address</label>
+    <div class="settings__row">
+      <input id="server-url" value="{{ .BaseURL }}" readonly>
+      <button type="button" data-copy="server-url">Copy</button>
+    </div>
+    <label for="token">Token</label>
+    <div class="settings__row">
+      <input id="token" value="{{ .Settings.Token }}" readonly>
+      <button type="button" data-copy="token">Copy</button>
+    </div>
+    <form method="post" action="/settings/token">
+      <p class="settings__hint">
+        Anything with this token can add to the file.
+        <button>Replace token</button> The extension stops working until you give it the new one.
+      </p>
+    </form>
+  </main>
+  <script src="/scripts/settings.js"></script>
+</body>
+</html>

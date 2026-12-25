@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Catalog extension settings</title>
+		<link rel="stylesheet" href="style.css" />
+		<script type="module" src="options.js"></script>
+	</head>
+	<body class="options">
+		<h1>Catalog extension settings</h1>
+		<p>
+			Copy these from the
+			<a id="server-settings" href="http://localhost:6006/settings/" target="_blank"
+				>settings page of your catalog</a
+			>.
+		</p>
+		<form id="form">
+			<label for="server">Server address</label>
+			<input id="server" type="url" required spellcheck="false" />
+			<label for="token">Token</label>
+			<input id="token" required spellcheck="false" autocomplete="off" />
+			<button class="primary">Save and test</button>
+		</form>
+		<p id="status" role="status"></p>
+	</body>
+</html>

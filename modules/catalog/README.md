@@ -59,6 +59,8 @@ A small Go server that renders my bookmark catalog as a website. It only listens
 - **Markdown**: `~/Documents/Knowledge/Catalog` (only the raw Markdown lives there; override with `CATALOG_CONTENT_DIR` if it lives elsewhere). Every top-level directory is a section, ordered in the sidebar by the `weight` in its `_index.md`. When adding a new one, also add it to `data/directory_order.yaml` so that it is listed on the home page. Top-level files are ignored, except for `~Other.md`.
 - **Rendering**: pages are kept in memory. The server watches the Markdown and reloads open pages when it changes.
 - **Open file**: the button on each page calls `POST /api/files/open` with `{ editor, path, line?, column? }`, where `editor` is `vscode`, `zed`, `sublime`, or `kate`. Requests from other sites are rejected.
+- **Settings**: `/settings/` configures the browser extension. It saves to `~/.config/catalog/settings.json` (override with `-settings`).
+- **Add to TODO**: `POST /api/todo` with `{ title, url, description }` appends `- [title](url) - description` to `TODO.md`, unless the URL is already in it. It requires the token from the settings page as `Authorization: Bearer <token>`.
 - **Assets**: `static/`, `templates/`, and `data/` are embedded in the binary, so run `bake service-install` again after changing them. The styles and search come from the [Book theme](https://github.com/alex-shpak/hugo-book) (see `static/LICENSE.hugo-book`); local changes go in `static/styles/custom.css`.
 
 ```sh
@@ -78,6 +80,15 @@ bake service-install 8080     # custom port
 PORT=8080 bake service-install
 bake service-uninstall        # stop, disable, and remove
 ```
+
+## Browser extension
+
+`webextension/` adds the current website to `TODO.md`. It has no build step, and works in Firefox, Chrome, and Brave.
+
+1. Install it:
+   - **Chrome, Brave**: open `chrome://extensions`, turn on Developer mode, choose "Load unpacked", and pick the `webextension` directory.
+   - **Firefox**: open `about:debugging#/runtime/this-firefox`, choose "Load Temporary Add-on", and pick `webextension/manifest.json`. Firefox removes temporary add-ons when it restarts; to keep it, have Mozilla sign it (`web-ext sign --channel unlisted`).
+2. Open the settings page of the catalog (<http://localhost:6006/settings/>), and copy the server address and token to the settings of the extension.
 
 ## Scripts
 

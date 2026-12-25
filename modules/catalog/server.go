@@ -24,6 +24,7 @@ type Server struct {
 	assets        fs.FS // Holds static/ and templates/
 	reloadAssets  bool  // Parse the templates again for every request
 	baseURL       string
+	settings      *SettingsStore
 	templateCache *template.Template
 
 	mu      sync.Mutex
@@ -31,7 +32,7 @@ type Server struct {
 	changed chan struct{} // Closed when site is replaced
 }
 
-func newServer(assets fs.FS, reloadAssets bool, baseURL string, site *Site) (*Server, error) {
+func newServer(assets fs.FS, reloadAssets bool, baseURL string, site *Site, settings *SettingsStore) (*Server, error) {
 	templates, err := parseTemplates(assets)
 	if err != nil {
 		return nil, err
@@ -40,6 +41,7 @@ func newServer(assets fs.FS, reloadAssets bool, baseURL string, site *Site) (*Se
 		assets:        assets,
 		reloadAssets:  reloadAssets,
 		baseURL:       baseURL,
+		settings:      settings,
 		templateCache: templates,
 		changed:       make(chan struct{}),
 	}
@@ -76,6 +78,11 @@ func (s *Server) handler() (http.Handler, error) {
 
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/files/open", localOnly(http.HandlerFunc(handleOpenFile)))
+	mux.Handle("GET /api/todo", s.withToken(handleGetTodo))
+	mux.Handle("POST /api/todo", s.withToken(handleAddTodo))
+	mux.Handle("GET /settings/", localOnly(http.HandlerFunc(s.handleSettings)))
+	mux.Handle("POST /settings/", localOnly(http.HandlerFunc(s.handleSaveSettings)))
+	mux.Handle("POST /settings/token", localOnly(http.HandlerFunc(s.handleNewToken)))
 	mux.HandleFunc("GET /events", s.handleEvents)
 	mux.HandleFunc("GET /search-data.json", s.handleSearchData)
 	mux.HandleFunc("GET /book.css", s.handleStylesheet)

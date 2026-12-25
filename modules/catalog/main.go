@@ -30,14 +30,19 @@ func main() {
 	bind := flag.String("bind", "127.0.0.1", "`address` to listen on")
 	port := flag.String("port", cmp.Or(os.Getenv("PORT"), "6006"), "`port` to listen on")
 	dev := flag.String("dev", "", "read templates and static files from this source `directory` instead of the binary")
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	settings := flag.String("settings", filepath.Join(configDir, "catalog/settings.json"), "`file` that the settings page saves to")
 	flag.Parse()
 
-	if err := run(*content, *bind, *port, *dev); err != nil {
+	if err := run(*content, *bind, *port, *dev, *settings); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(content, bind, port, dev string) error {
+func run(content, bind, port, dev, settingsFile string) error {
 	content, err := filepath.Abs(content)
 	if err != nil {
 		return err
@@ -66,7 +71,10 @@ func run(content, bind, port, dev string) error {
 	if err != nil {
 		return err
 	}
-	server, err := newServer(assets, dev != "", "http://localhost:"+port, site)
+	server, err := newServer(assets, dev != "", "http://localhost:"+port, site, &SettingsStore{
+		file:            settingsFile,
+		defaultTodoFile: filepath.Join(content, "TODO.md"),
+	})
 	if err != nil {
 		return err
 	}
