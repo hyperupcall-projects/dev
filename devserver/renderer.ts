@@ -46,7 +46,6 @@ function navigation() {
 						<div class="navbar-dropdown">
 							<a class="navbar-item" href="/docs/blocklists">Blocklists</a>
 							<a class="navbar-item" href="/docs/open-directory">Open directory</a>
-							<a class="navbar-item" href="/docs/open-file">Open file</a>
 							<a class="navbar-item" href="/docs/workspaces">Workspaces</a>
 						</div>
 					</div>

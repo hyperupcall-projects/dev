@@ -34,8 +34,7 @@ export async function openDirectoryView() {
 					<p>
 						These endpoints spawn the chosen app detached from the web server. The binary
 						must be on <code>PATH</code> (or configured in the dev config for Obsidian and
-						CLion). Each request body is JSON. To open a specific file (optionally at a
-						line) after a directory, see <a href="/docs/open-file">Open file</a>.
+						CLion). Each request body is JSON.
 					</p>
 
 					<h2 class="title is-5">Knowledge folders</h2>

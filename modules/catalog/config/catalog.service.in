@@ -1,15 +1,13 @@
 [Unit]
 Description=@@DESCRIPTION@@@
-After=network-online.target
-Wants=network-online.target
 
 [Service]
 Type=simple
-User=@@USER@@@
 WorkingDirectory=@@WORKING_DIRECTORY@@@
 ExecStart=@@EXEC_START@@@
-Environment=PORT=@@PORT@@@
-Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# PATH is inherited from the user manager so that editors can be found.
+# Editors opened by the server should survive a restart of it.
+KillMode=process
 Restart=on-failure
 RestartSec=5s
 

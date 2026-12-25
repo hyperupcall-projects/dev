@@ -15,7 +15,6 @@ import {
 	KNOWLEDGE_OPENER_IDS,
 	type KnowledgeOpenerId,
 } from '../server/knowledge-folders.ts'
-import { FILE_EDITOR_IDS, openFile, type FileEditorId } from '../server/open-files.ts'
 import { openProjects, IDE_IDS, type IdeId } from '../server/open-projects.ts'
 import {
 	COMPUTING_FOLDER_IDS,
@@ -234,36 +233,6 @@ api.post('/api/blocklists/compile', async (c) => {
 		return c.json(await compileBlocklists())
 	} catch (error) {
 		return c.json({ error: error instanceof Error ? error.message : String(error) }, 500)
-	}
-})
-
-api.post('/api/files/open', async (c) => {
-	const body = (await c.req.json()) as {
-		path?: string
-		editor?: string
-		line?: number
-		column?: number
-	}
-	if (!body.editor || !FILE_EDITOR_IDS.includes(body.editor as FileEditorId)) {
-		return c.json(
-			{ error: `Expected editor to be one of: ${FILE_EDITOR_IDS.join(', ')}` },
-			400,
-		)
-	}
-	if (typeof body.path !== 'string' || !body.path) {
-		return c.json({ error: 'Expected { path, editor }' }, 400)
-	}
-	try {
-		return c.json(
-			await openFile({
-				path: body.path,
-				editor: body.editor as FileEditorId,
-				line: body.line,
-				column: body.column,
-			}),
-		)
-	} catch (error) {
-		return c.json({ error: error instanceof Error ? error.message : String(error) }, 400)
 	}
 })
 

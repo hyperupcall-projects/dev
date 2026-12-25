@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { blocklistsView } from '../views/blocklists.ts'
 import { dictionaryView } from '../views/dictionary.ts'
 import { openDirectoryView } from '../views/open-directory.ts'
-import { openFileView } from '../views/open-file.ts'
 import { servicesView } from '../views/services.ts'
 import { workspacesView } from '../views/workspaces.ts'
 
@@ -29,11 +28,6 @@ pages.get('/docs/blocklists', async (c) => {
 
 pages.get('/docs/open-directory', async (c) => {
 	const { title, content } = await openDirectoryView()
-	return c.render(content, { title })
-})
-
-pages.get('/docs/open-file', (c) => {
-	const { title, content } = openFileView()
 	return c.render(content, { title })
 })
 

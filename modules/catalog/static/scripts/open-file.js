@@ -9,7 +9,6 @@
 	}
 
 	document.querySelectorAll('.open-file').forEach(function (root) {
-		var api = root.dataset.api
 		var status = root.querySelector('.open-file__status')
 
 		function showError(message) {
@@ -32,13 +31,13 @@
 			button.addEventListener('click', function () {
 				var editor = button.dataset.editor
 				var path = button.dataset.path
-				if (!api || !editor || !path) {
+				if (!editor || !path) {
 					showError('Missing editor or file path')
 					return
 				}
 
 				clearError()
-				fetch(api, {
+				fetch('/api/files/open', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
 					body: JSON.stringify({ editor: editor, path: path }),

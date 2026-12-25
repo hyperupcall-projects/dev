@@ -4,7 +4,7 @@
 
 This is an organized list of all my bookmarks.
 
-## Browse with Hugo
+## Browse
 
 The website build, scripts, and service config live in `~/.dev/modules/catalog`; see its README. This directory only holds the raw Markdown.
 
@@ -52,24 +52,25 @@ These should be used later to create a "virtual view".
 - Falsehoods about ...
 - ... considered harmful
 
-Builds my bookmark catalog into a website with [Hugo](https://gohugo.io/) v0.158+.
+## Website
 
-- **Markdown**: `~/Documents/Knowledge/Catalog` (only the raw Markdown lives there; override with `CATALOG_CONTENT_DIR` if it lives elsewhere). Each top-level directory is mounted into the site by the `[module]` mounts in `hugo.toml`. When adding a new top-level directory, add a mount for it there and an entry in `data/directory_order.yaml`.
-- **Output**: `~/.dev/.data/catalog-output`. Both `bake build` and the dev server write here.
+A small Go server that renders my bookmark catalog as a website. It only listens on localhost.
 
-`hugo.toml` contains an `@CATALOG_CONTENT_DIR@` placeholder instead of a machine-specific absolute path. Each bake task renders it into the gitignored `config/hugo.generated.toml` before invoking Hugo, and passes that file with `--config`. Run the site through `bake` (including the user service) so this step is not skipped.
+- **Markdown**: `~/Documents/Knowledge/Catalog` (only the raw Markdown lives there; override with `CATALOG_CONTENT_DIR` if it lives elsewhere). Every top-level directory is a section, ordered in the sidebar by the `weight` in its `_index.md`. When adding a new one, also add it to `data/directory_order.yaml` so that it is listed on the home page. Top-level files are ignored, except for `~Other.md`.
+- **Rendering**: pages are kept in memory. The server watches the Markdown and reloads open pages when it changes.
+- **Open file**: the button on each page calls `POST /api/files/open` with `{ editor, path, line?, column? }`, where `editor` is `vscode`, `zed`, `sublime`, or `kate`. Requests from other sites are rejected.
+- **Assets**: `static/`, `templates/`, and `data/` are embedded in the binary, so run `bake service-install` again after changing them. The styles and search come from the [Book theme](https://github.com/alex-shpak/hugo-book) (see `static/LICENSE.hugo-book`); local changes go in `static/styles/custom.css`.
 
 ```sh
-bake hugo            # serve with live reload
-bake build           # build to ~/.dev/.data/catalog-output
+bake dev             # serve on port 6007, and reload when templates or static files change
+bake build           # build to ~/.dev/.data/catalog-server
+bake test            # run the tests
 bake commit          # commit the Markdown repository, using today's date as the message
 ```
 
-The theme is the [hugo-catalog](https://github.com/hyperupcall-projects/hugo-catalog) git submodule in `themes/hugo-catalog` (based on the [Book theme](https://github.com/alex-shpak/hugo-book)). After cloning, run `git submodule update --init`. It ships plain CSS, so the extended Hugo binary and Dart Sass are not needed.
-
 ## Run as a user service
 
-`bake service-install` renders `config/catalog.service` from `config/catalog.service.in`, symlinks it into `~/.config/systemd/user/`, then enables and (re)starts it. It serves on port 6006 by default.
+Requires Go. `bake service-install` builds the server, renders `config/catalog.service` from `config/catalog.service.in`, symlinks it into `~/.config/systemd/user/`, then enables and (re)starts it. It serves on port 6006 by default.
 
 ```sh
 bake service-install          # port 6006

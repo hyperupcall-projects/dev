@@ -26,8 +26,6 @@ export function workspacesView() {
 						directly (see
 						<a href="/docs/open-directory">Open directory</a>). Two or more ids open a
 						<strong>workspace</strong> so every folder appears in the same editor window.
-						To jump to a file inside that window, see
-						<a href="/docs/open-file">Open file</a>.
 					</p>
 					<p>
 						<strong>Editors:</strong>

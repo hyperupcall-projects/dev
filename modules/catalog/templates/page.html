@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+{{ template "head" }}
+<meta name="description" content="{{ .Page.Description }}">
+<meta property="og:url" content="{{ .BaseURL }}{{ .Page.URL }}">
+<meta property="og:site_name" content="Catalog">
+<meta property="og:title" content="{{ .Page.Title }}">
+{{ with .Page.Description }}<meta property="og:description" content="{{ . }}">{{ end }}
+<meta property="og:locale" content="en">
+<meta property="og:type" content="{{ if eq .Page.Kind "page" }}article{{ else }}website{{ end }}">
+<title>{{ .Page.Title }} • Catalog</title>
+<link rel="canonical" href="{{ .BaseURL }}{{ .Page.URL }}">
+<script type="module" src="/scripts/search.js"></script>
+{{ if ne .Page.Kind "page" }}<link rel="alternate" type="application/rss+xml" href="{{ .Page.URL }}index.xml" title="{{ .Page.Title }}">{{ end }}
+</head>
+<body dir="ltr" class="book-kind-{{ .Page.Kind }} book-type-docs">
+  <main class="container flex">
+    <aside class="book-menu" aria-label="Menu">
+      <div class="book-menu-content">
+        <nav>
+          {{ template "brand" }}
+          <div class="book-search hidden">
+            <input id="book-search-input" type="text" role="searchbox" enterkeyhint="search" placeholder="Search" aria-label="Search" maxlength="64" />
+            <div class="book-search-spinner hidden"></div>
+            <ul id="book-search-results" aria-live="polite"></ul>
+          </div>
+          <script>document.querySelector(".book-search").classList.remove("hidden")</script>
+          <ul>
+            {{ range .Site.Sections }}
+            <li>
+              <a>{{ .Title }}</a>
+              <ul>
+                {{ range .Pages }}{{ if .Content }}
+                <li><a href="{{ .URL }}" class="{{ if eq . $.Page }}active{{ end }}">{{ .Title }}</a></li>
+                {{ end }}{{ end }}
+              </ul>
+            </li>
+            {{ end }}
+            {{ with .Site.Other }}
+            <li><a href="{{ .URL }}" class="{{ if eq . $.Page }}active{{ end }}">{{ .Title }}</a></li>
+            {{ end }}
+          </ul>
+        </nav>
+        <!-- Restore menu position as soon as possible to avoid flickering -->
+        <script src="/scripts/menu-reset.js"></script>
+      </div>
+    </aside>
+
+    <header class="book-header hidden">
+      <div class="flex align-center justify-between gap">
+        <input type="checkbox" class="toggle" id="menu-control" />
+        <label for="menu-control" aria-label="Menu">
+          <svg class="book-icon"><use href="/iconset.svg#menu"></use></svg>
+        </label>
+        {{ template "brand" }}
+        <input type="checkbox" class="toggle" id="toc-control" />
+        <label for="toc-control" aria-label="Table of Contents">
+          <svg class="book-icon"><use href="/iconset.svg#toc"></use></svg>
+        </label>
+      </div>
+    </header>
+
+    {{ if ne .Page.Kind "home" }}
+    <aside class="book-toc" aria-label="Table of Contents">
+      <div class="book-toc-content">
+        {{ .Page.TOC }}
+      </div>
+    </aside>
+    {{ end }}
+
+    <div class="book-page">
+      {{ if eq .Page.Kind "home" }}
+      {{ template "index" . }}
+      {{ else }}
+      {{ template "open-file" .Page }}
+      <article class="markdown book-article">{{ .Page.Content }}</article>
+      <footer class="book-footer">
+        <div class="flex flex-wrap justify-between"><div></div><div></div></div>
+        {{ if or .Page.Prev .Page.Next }}
+        <div class="flex flex-wrap justify-between">
+          <span>
+            {{ with .Page.Prev }}
+            <a href="{{ .URL }}" class="flex align-center">
+              <svg class="book-icon" aria-hidden="true"><use href="/iconset.svg#backward"></use></svg>
+              <span>{{ .Title }}</span>
+            </a>
+            {{ end }}
+          </span>
+          <span>
+            {{ with .Page.Next }}
+            <a href="{{ .URL }}" class="flex align-center">
+              <span>{{ .Title }}</span>
+              <svg class="book-icon" aria-hidden="true"><use href="/iconset.svg#forward"></use></svg>
+            </a>
+            {{ end }}
+          </span>
+        </div>
+        {{ end }}
+        <script src="/scripts/clipboard.js"></script>
+      </footer>
+      {{ end }}
+
+      <label for="menu-control" class="hidden book-menu-overlay" aria-hidden="true"></label>
+    </div>
+  </main>
+
+  <script src="/scripts/open-file.js"></script>
+  <script src="/scripts/live-reload.js" data-version="{{ .Site.Version }}"></script>
+</body>
+</html>
+
+{{ define "brand" }}
+<div class="book-brand">
+  <a class="flex align-center" href="/"><span>Catalog</span></a>
+</div>
+{{ end }}
+
+{{ define "index" }}
+<div class="catalog-index">
+  <h1 class="catalog-index__title">📚 Edwin's Catalog</h1>
+  <div class="catalog-index__grid">
+    {{ range .Site.Index }}
+    <section class="catalog-index__section{{ if .Root }} catalog-index__section--root{{ end }}">
+      <h2 class="catalog-index__heading">{{ if .Root }}📄{{ else }}📁{{ end }} {{ .Title }}</h2>
+      <div class="catalog-index__list">
+        {{ range .Pages }}<a class="catalog-index__link" href="{{ .URL }}">{{ .Name }}</a>{{ end }}
+      </div>
+    </section>
+    {{ end }}
+  </div>
+</div>
+{{ end }}
+
+{{ define "open-file" }}
+<details class="open-file">
+  <summary class="open-file__summary">
+    <svg class="book-icon" aria-hidden="true"><use href="/iconset.svg#edit"></use></svg>
+    <span>Open file</span>
+  </summary>
+  <ul class="open-file__menu">
+    <li><button type="button" class="open-file__editor" data-editor="zed" data-path="{{ .File }}">Zed</button></li>
+    <li><button type="button" class="open-file__editor" data-editor="vscode" data-path="{{ .File }}">VSCode</button></li>
+  </ul>
+  <p class="open-file__status" hidden aria-live="polite"></p>
+</details>
+{{ end }}

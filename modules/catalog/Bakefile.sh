@@ -8,33 +8,25 @@ case "$CATALOG_CONTENT_DIR" in
 	'~') CATALOG_CONTENT_DIR="$HOME" ;;
 esac
 
-# Hugo will not resolve relative mount sources that escape the project root, so
-# render a local config with the absolute path. The result is gitignored.
-task.generate-hugo-config() {
-	if [ ! -d "$CATALOG_CONTENT_DIR" ]; then
-		bake.die "Catalog content directory not found: $CATALOG_CONTENT_DIR"
-	fi
+CATALOG_BINARY="$BAKE_ROOT/../../.data/catalog-server"
 
-	sed "s|@CATALOG_CONTENT_DIR@|${CATALOG_CONTENT_DIR}|g" \
-		"$BAKE_ROOT/hugo.toml" > "$BAKE_ROOT/config/hugo.generated.toml"
-}
-
-# doc: Build the site to ~/.dev/.data/catalog-output
+# doc: Build the server to ~/.dev/.data/catalog-server
 task.build() {
-	task.generate-hugo-config
-	task.hugo-build
+	cd "$BAKE_ROOT" || bake.die "Failed to cd to $BAKE_ROOT"
+	mkdir -p "${CATALOG_BINARY%/*}"
+	go build -o "$CATALOG_BINARY" .
 }
 
-# doc: Serve the site locally with live reload
-task.hugo() {
-	task.generate-hugo-config
-	hugo server --config "$BAKE_ROOT/config/hugo.generated.toml"
+# doc: Serve the site on PORT (default 6007), with live reload of the templates and static files
+task.dev() {
+	cd "$BAKE_ROOT" || bake.die "Failed to cd to $BAKE_ROOT"
+	go run . -content "$CATALOG_CONTENT_DIR" -port "${1:-${PORT:-6007}}" -dev .
 }
 
-# doc: Build the site to ~/.dev/.data/catalog-output
-task.hugo-build() {
-	task.generate-hugo-config
-	hugo --config "$BAKE_ROOT/config/hugo.generated.toml" --minify --cleanDestinationDir
+# doc: Run the tests
+task.test() {
+	cd "$BAKE_ROOT" || bake.die "Failed to cd to $BAKE_ROOT"
+	go vet . && go test .
 }
 
 # doc: Commit changes to the Markdown repository, using the date as the message
@@ -71,20 +63,21 @@ task.service-install() {
 	local rendered="$BAKE_ROOT/config/$service_name.service"
 	local template="$BAKE_ROOT/config/$service_name.service.in"
 
-	local hugo=
-	hugo=$(command -v hugo) || bake.die "hugo not found on PATH; install Hugo first"
+	command -v go >/dev/null || bake.die "go not found on PATH; install Go first"
+	if [ ! -d "$CATALOG_CONTENT_DIR" ]; then
+		bake.die "Catalog content directory not found: $CATALOG_CONTENT_DIR"
+	fi
+	task.build
 
-	task.generate-hugo-config
-
-	local exec_start="$hugo server --config \"$BAKE_ROOT/config/hugo.generated.toml\" --bind 127.0.0.1 --port $port --disableBrowserError --noHTTPCache"
+	local binary=
+	binary=$(realpath "$CATALOG_BINARY")
+	local exec_start="\"$binary\" -content \"$CATALOG_CONTENT_DIR\" -port $port"
 
 	mkdir -p "$unit_dir"
 	sed \
-		-e "s|@@USER@@@|$(id -un)|g" \
-		-e "s|@@PORT@@@|$port|g" \
 		-e "s|@@WORKING_DIRECTORY@@@|$BAKE_ROOT|g" \
 		-e "s|@@EXEC_START@@@|$exec_start|g" \
-		-e "s|@@DESCRIPTION@@@|Hugo Catalog site|g" \
+		-e "s|@@DESCRIPTION@@@|Catalog site|g" \
 		"$template" > "$rendered"
 	ln -sfn "$rendered" "$unit_file"
 

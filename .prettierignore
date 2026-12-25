@@ -4,5 +4,8 @@ vendor/*
 config/hk.pkl.hbs
 config/gh-security.md.hbs
 
-# Prettier wraps Go template actions and breaks Hugo template syntax.
-modules/catalog/layouts/
+# Prettier wraps Go template actions and breaks its syntax.
+modules/catalog/templates/
+
+# Vendored
+modules/catalog/static/scripts/minisearch.min.js
